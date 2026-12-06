@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import chalk from 'chalk';
 import { Command } from 'commander';
+import { computeBurnRateForecast, filterEventsSince } from './forecast.js';
 import {
   renderCsvReport,
   renderHtmlReport,
@@ -16,10 +17,11 @@ const program = new Command();
 program
   .name('llmbill')
   .description(
-    '1-second local AI coding agent cost & token ledger — scan Claude Code & Codex JSONL logs for daily spend and cache hit rates.'
+    '1-second local AI coding agent cost & token ledger — scan Claude Code & Codex JSONL logs for daily spend, burn-rate forecast & cache hit rates.'
   )
-  .version('0.2.0')
+  .version('0.3.0')
   .option('-d, --days <n>', 'Number of days to include (0 = all time)', '7')
+  .option('--since <YYYY-MM-DD>', 'Only include events on or after this ISO date')
   .option('-p, --path <dirOrFile>', 'Custom JSONL file or log directory to scan')
   .option('-f, --format <type>', 'Output format: table | json | markdown | html | csv', 'table')
   .option('-o, --out <path>', 'Write report to file')
@@ -30,11 +32,13 @@ program
     try {
       const days = Number.parseInt(String(opts.days), 10);
       const budgetUsd = opts.budget !== undefined ? Number.parseFloat(String(opts.budget)) : undefined;
-      const events = opts.demo ? buildDemoEvents() : discoverAndScanLogs({ customPath: opts.path });
+      const rawEvents = opts.demo ? buildDemoEvents() : discoverAndScanLogs({ customPath: opts.path });
+      const events = filterEventsSince(rawEvents, opts.since ? String(opts.since) : undefined);
       const report = buildBillReport(events, {
-        days: Number.isFinite(days) ? days : 7,
+        days: opts.since ? 0 : Number.isFinite(days) ? days : 7,
         budgetUsd: budgetUsd !== undefined && Number.isFinite(budgetUsd) ? budgetUsd : undefined,
       });
+      const forecast = computeBurnRateForecast(report);
 
       if (opts.exportCsv) {
         const csvDest = path.resolve(String(opts.exportCsv));
@@ -45,11 +49,15 @@ program
 
       const fmt = String(opts.format).toLowerCase();
       let output: string;
-      if (fmt === 'json') output = JSON.stringify(report, null, 2);
+      if (fmt === 'json') output = JSON.stringify({ ...report, forecast }, null, 2);
       else if (fmt === 'markdown') output = renderMarkdownReport(report);
       else if (fmt === 'html') output = renderHtmlReport(report);
       else if (fmt === 'csv') output = renderCsvReport(report);
-      else output = renderTerminalReport(report);
+      else {
+        output =
+          renderTerminalReport(report) +
+          `\n  Burn Rate: $${forecast.avgDailyUsd.toFixed(2)}/active-day → Projected 30d: $${forecast.projected30dUsd.toFixed(2)}\n`;
+      }
 
       if (opts.out) {
         const dest = path.resolve(String(opts.out));
@@ -60,7 +68,7 @@ program
         console.log(output);
       }
 
-      if (report.budgetExceeded) {
+      if (!opts.demo && report.budgetExceeded) {
         process.exitCode = 1;
       }
     } catch (err) {
