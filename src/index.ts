@@ -1,5 +1,5 @@
 export { computeUsageCostUsd, resolveModelPrice, type ModelPrice } from './pricing.js';
-export { renderHtmlReport, renderMarkdownReport, renderTerminalReport } from './reporter.js';
+export { renderCsvReport, renderHtmlReport, renderMarkdownReport, renderTerminalReport } from './reporter.js';
 export {
   buildBillReport,
   buildDemoEvents,

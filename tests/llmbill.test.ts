@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { renderHtmlReport, renderMarkdownReport } from '../src/reporter.js';
+import { renderCsvReport, renderHtmlReport, renderMarkdownReport } from '../src/reporter.js';
 import { buildBillReport, buildDemoEvents, discoverAndScanLogs } from '../src/scanner.js';
 
 const tempDirs: string[] = [];
@@ -60,5 +60,6 @@ describe('llmbill', () => {
     const report = buildBillReport(buildDemoEvents(), { days: 7 });
     expect(report.sessionCount).toBe(3);
     expect(report.totalCostUsd).toBeGreaterThan(0);
+    expect(renderCsvReport(report)).toContain('date,turns,input_tokens,output_tokens,cache_read_tokens,total_tokens,cost_usd');
   });
 });

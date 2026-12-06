@@ -51,6 +51,15 @@ export function renderTerminalReport(report: BillReport): string {
   return `${lines.join('\n')}\n`;
 }
 
+export function renderCsvReport(report: BillReport): string {
+  const header = 'date,turns,input_tokens,output_tokens,cache_read_tokens,total_tokens,cost_usd';
+  const rows = report.byDay.map(
+    (r) =>
+      `${r.key},${r.events},${r.inputTokens},${r.outputTokens},${r.cacheReadTokens},${r.totalTokens},${r.costUsd.toFixed(4)}`
+  );
+  return `${[header, ...rows].join('\n')}\n`;
+}
+
 export function renderMarkdownReport(report: BillReport): string {
   const rows = report.byDay.map(
     (r) => `| ${r.key} | ${r.events} | ${r.totalTokens.toLocaleString()} | ${r.cacheReadTokens.toLocaleString()} | $${r.costUsd.toFixed(2)} |`
