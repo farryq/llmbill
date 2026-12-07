@@ -1,6 +1,6 @@
 {
   "name": "@farryq/llmbill",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "1-second local AI coding agent cost & token ledger — scan Claude Code & Codex JSONL session logs to see daily spend, cache hit rate, per-project breakdown, and top expensive sessions.",
   "homepage": "https://github.com/farryq/llmbill#readme",
   "repository": {
