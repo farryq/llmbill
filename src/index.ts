@@ -1,4 +1,4 @@
-export { computeUsageCostUsd, resolveModelPrice, type ModelPrice } from './pricing.js';
+export { computeCacheSavingsUsd, computeUsageCostUsd, resolveModelPrice, type ModelPrice } from './pricing.js';
 export { renderCsvReport, renderHtmlReport, renderMarkdownReport, renderTerminalReport } from './reporter.js';
 export {
   buildBillReport,

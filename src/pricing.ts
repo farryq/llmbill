@@ -13,6 +13,9 @@ const PRICING_TABLE: Array<{ match: RegExp; price: ModelPrice }> = [
   { match: /gpt-4\.1/i, price: { inputPer1M: 2.0, outputPer1M: 8.0, cacheReadPer1M: 0.5, cacheWritePer1M: 2.0 } },
   { match: /gemini.*pro/i, price: { inputPer1M: 1.25, outputPer1M: 10.0, cacheReadPer1M: 0.31, cacheWritePer1M: 1.25 } },
   { match: /gemini.*flash/i, price: { inputPer1M: 0.15, outputPer1M: 0.6, cacheReadPer1M: 0.0375, cacheWritePer1M: 0.15 } },
+  { match: /deepseek-r1/i, price: { inputPer1M: 0.55, outputPer1M: 2.19, cacheReadPer1M: 0.14, cacheWritePer1M: 0.55 } },
+  { match: /deepseek/i, price: { inputPer1M: 0.27, outputPer1M: 1.1, cacheReadPer1M: 0.07, cacheWritePer1M: 0.27 } },
+  { match: /qwen/i, price: { inputPer1M: 0.3, outputPer1M: 1.2, cacheReadPer1M: 0.075, cacheWritePer1M: 0.3 } },
 ];
 
 const DEFAULT_PRICE: ModelPrice = {
@@ -40,4 +43,11 @@ export function computeUsageCostUsd(
     (usage.cacheReadTokens / 1_000_000) * p.cacheReadPer1M +
     (usage.cacheWriteTokens / 1_000_000) * p.cacheWritePer1M
   );
+}
+
+export function computeCacheSavingsUsd(model: string, cacheReadTokens: number): number {
+  const p = resolveModelPrice(model);
+  const fullCost = (cacheReadTokens / 1_000_000) * p.inputPer1M;
+  const cachedCost = (cacheReadTokens / 1_000_000) * p.cacheReadPer1M;
+  return Number(Math.max(0, fullCost - cachedCost).toFixed(6));
 }
