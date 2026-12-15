@@ -10,6 +10,8 @@ const PRICING_TABLE: Array<{ match: RegExp; price: ModelPrice }> = [
   { match: /sonnet/i, price: { inputPer1M: 3.0, outputPer1M: 15.0, cacheReadPer1M: 0.3, cacheWritePer1M: 3.75 } },
   { match: /haiku/i, price: { inputPer1M: 0.8, outputPer1M: 4.0, cacheReadPer1M: 0.08, cacheWritePer1M: 1.0 } },
   { match: /gpt-5|o3|o4/i, price: { inputPer1M: 1.25, outputPer1M: 10.0, cacheReadPer1M: 0.125, cacheWritePer1M: 1.25 } },
+  { match: /gpt-4o-mini/i, price: { inputPer1M: 0.15, outputPer1M: 0.6, cacheReadPer1M: 0.075, cacheWritePer1M: 0.15 } },
+  { match: /gpt-4o/i, price: { inputPer1M: 2.5, outputPer1M: 10.0, cacheReadPer1M: 1.25, cacheWritePer1M: 2.5 } },
   { match: /gpt-4\.1/i, price: { inputPer1M: 2.0, outputPer1M: 8.0, cacheReadPer1M: 0.5, cacheWritePer1M: 2.0 } },
   { match: /gemini.*pro/i, price: { inputPer1M: 1.25, outputPer1M: 10.0, cacheReadPer1M: 0.31, cacheWritePer1M: 1.25 } },
   { match: /gemini.*flash/i, price: { inputPer1M: 0.15, outputPer1M: 0.6, cacheReadPer1M: 0.0375, cacheWritePer1M: 0.15 } },

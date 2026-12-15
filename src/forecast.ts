@@ -1,6 +1,38 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { BillReport, UsageEvent } from './scanner.js';
+import { computeUsageCostUsd } from './pricing.js';
+
+export interface ModelSwitchSimulation {
+  targetModel: string;
+  actualCostUsd: number;
+  simulatedCostUsd: number;
+  savingsUsd: number;
+  savingsPct: number;
+}
+
+export function simulateModelSwitch(events: UsageEvent[], targetModel: string): ModelSwitchSimulation {
+  let actualCostUsd = 0;
+  let simulatedCostUsd = 0;
+  for (const e of events) {
+    actualCostUsd += e.costUsd;
+    simulatedCostUsd += computeUsageCostUsd(targetModel, {
+      inputTokens: e.inputTokens,
+      outputTokens: e.outputTokens,
+      cacheReadTokens: e.cacheReadTokens,
+      cacheWriteTokens: e.cacheWriteTokens,
+    });
+  }
+  const savingsUsd = actualCostUsd - simulatedCostUsd;
+  const savingsPct = actualCostUsd > 0 ? Number(((savingsUsd / actualCostUsd) * 100).toFixed(1)) : 0;
+  return {
+    targetModel,
+    actualCostUsd: Number(actualCostUsd.toFixed(4)),
+    simulatedCostUsd: Number(simulatedCostUsd.toFixed(4)),
+    savingsUsd: Number(savingsUsd.toFixed(4)),
+    savingsPct,
+  };
+}
 
 export interface LlmbillConfig {
   days?: number;

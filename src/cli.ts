@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import chalk from 'chalk';
 import { Command } from 'commander';
-import { computeBurnRateForecast, filterEventsSince, loadConfig } from './forecast.js';
+import { computeBurnRateForecast, filterEventsSince, loadConfig, simulateModelSwitch } from './forecast.js';
 import {
   renderCsvReport,
   renderHtmlReport,
@@ -19,9 +19,10 @@ program
   .description(
     '1-second local AI coding agent cost & token ledger — scan Claude Code & Codex JSONL logs for daily spend, anomaly spikes, burn-rate forecast & cache hit rates.'
   )
-  .version('0.4.0')
+  .version('0.6.0')
   .option('-d, --days <n>', 'Number of days to include (0 = all time)')
   .option('--since <YYYY-MM-DD>', 'Only include events on or after this ISO date')
+  .option('--what-if <model>', 'Simulate total spend & savings if all sessions ran on another model (e.g. deepseek-r1, gpt-4o-mini)')
   .option('--config <path>', 'Path to .llmbillrc.json config file')
   .option('-p, --path <dirOrFile>', 'Custom JSONL file or log directory to scan')
   .option('-f, --format <type>', 'Output format: table | json | markdown | html | csv', 'table')
@@ -43,6 +44,7 @@ program
         budgetUsd: budgetUsd !== undefined && Number.isFinite(budgetUsd) ? budgetUsd : undefined,
       });
       const forecast = computeBurnRateForecast(report, cfg.spikeMultiplier ?? 2.0);
+      const whatIf = opts.whatIf ? simulateModelSwitch(events, String(opts.whatIf)) : undefined;
 
       if (opts.exportCsv) {
         const csvDest = path.resolve(String(opts.exportCsv));
@@ -53,7 +55,7 @@ program
 
       const fmt = String(opts.format).toLowerCase();
       let output: string;
-      if (fmt === 'json') output = JSON.stringify({ ...report, forecast }, null, 2);
+      if (fmt === 'json') output = JSON.stringify({ ...report, forecast, ...(whatIf ? { whatIf } : {}) }, null, 2);
       else if (fmt === 'markdown') output = renderMarkdownReport(report);
       else if (fmt === 'html') output = renderHtmlReport(report);
       else if (fmt === 'csv') output = renderCsvReport(report);
@@ -62,9 +64,12 @@ program
           forecast.spikes.length > 0
             ? ` · Spikes: ${forecast.spikes.map((s) => `${s.date} ($${s.costUsd.toFixed(2)}, ${s.ratioToAvg}x)`).join(', ')}`
             : '';
+        const whatIfNote = whatIf
+          ? `\n  What-If (${whatIf.targetModel}): $${whatIf.simulatedCostUsd.toFixed(2)} vs $${whatIf.actualCostUsd.toFixed(2)} actual (${whatIf.savingsUsd >= 0 ? 'saves' : 'adds'} $${Math.abs(whatIf.savingsUsd).toFixed(2)} / ${Math.abs(whatIf.savingsPct)}%)`
+          : '';
         output =
           renderTerminalReport(report) +
-          `\n  Burn Rate: $${forecast.avgDailyUsd.toFixed(2)}/active-day → Projected 30d: $${forecast.projected30dUsd.toFixed(2)}${spikeNote}\n`;
+          `\n  Burn Rate: $${forecast.avgDailyUsd.toFixed(2)}/active-day → Projected 30d: $${forecast.projected30dUsd.toFixed(2)}${spikeNote}${whatIfNote}\n`;
       }
 
       if (opts.out) {
