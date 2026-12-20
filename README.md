@@ -43,6 +43,16 @@ const sim = simulateModelSwitch(events, "deepseek-r1");
 console.log(`Switching to DeepSeek-R1 saves $${sim.savingsUsd} (${sim.savingsPct}%)`);
 ```
 
+## GitHub Actions
+
+```yaml
+- uses: farryq/llmbill@v0.6.1
+  with:
+    days: "7"
+    budget: "25"
+    what-if: deepseek-r1
+```
+
 ## Related Tools
 
 - **Weigh PR Diffs Before AI Review**: [`@farryq/tokendiff`](https://github.com/farryq/tokendiff)

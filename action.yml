@@ -1,0 +1,42 @@
+name: "llmbill — AI Coding Agent Cost Ledger"
+description: "Scan local Claude Code & Codex JSONL session logs to track daily spend, cache hit rate, and enforce budgets in CI."
+author: "farryq"
+branding:
+  icon: "dollar-sign"
+  color: "green"
+
+inputs:
+  days:
+    description: "Number of days to look back"
+    required: false
+    default: "7"
+  budget:
+    description: "Optional USD spend cap; fails the workflow if exceeded"
+    required: false
+    default: ""
+  what-if:
+    description: "Optional model name to simulate switching cost (e.g. deepseek-r1, gpt-4o-mini)"
+    required: false
+    default: ""
+  demo:
+    description: "Run with built-in demo logs (true/false)"
+    required: false
+    default: "false"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run llmbill
+      shell: bash
+      run: |
+        ARGS=(--days "${{ inputs.days }}")
+        if [ "${{ inputs.demo }}" = "true" ]; then
+          ARGS+=(--demo)
+        fi
+        if [ -n "${{ inputs.budget }}" ]; then
+          ARGS+=(--budget "${{ inputs.budget }}")
+        fi
+        if [ -n "${{ inputs.what-if }}" ]; then
+          ARGS+=(--what-if "${{ inputs.what-if }}")
+        fi
+        npx -y @farryq/llmbill "${ARGS[@]}"
