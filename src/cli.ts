@@ -19,7 +19,7 @@ program
   .description(
     '1-second local AI coding agent cost & token ledger — scan Claude Code & Codex JSONL logs for daily spend, anomaly spikes, burn-rate forecast & cache hit rates.'
   )
-  .version('0.6.0')
+  .version('0.6.2')
   .option('-d, --days <n>', 'Number of days to include (0 = all time)')
   .option('--since <YYYY-MM-DD>', 'Only include events on or after this ISO date')
   .option('--what-if <model>', 'Simulate total spend & savings if all sessions ran on another model (e.g. deepseek-r1, gpt-4o-mini)')
@@ -56,7 +56,17 @@ program
       const fmt = String(opts.format).toLowerCase();
       let output: string;
       if (fmt === 'json') output = JSON.stringify({ ...report, forecast, ...(whatIf ? { whatIf } : {}) }, null, 2);
-      else if (fmt === 'markdown') output = renderMarkdownReport(report);
+      else if (fmt === 'markdown') {
+        const forecastNote = `\n\n> **Burn Rate:** $${forecast.avgDailyUsd.toFixed(2)}/active-day → Projected 30d: **$${forecast.projected30dUsd.toFixed(2)}**${
+          forecast.spikes.length > 0
+            ? ` · Spikes: ${forecast.spikes.map((s) => `\`${s.date}\` ($${s.costUsd.toFixed(2)}, ${s.ratioToAvg}x)`).join(', ')}`
+            : ''
+        }`;
+        const whatIfMd = whatIf
+          ? `\n> **What-If (\`${whatIf.targetModel}\`):** $${whatIf.simulatedCostUsd.toFixed(2)} vs $${whatIf.actualCostUsd.toFixed(2)} actual (${whatIf.savingsUsd >= 0 ? 'saves' : 'adds'} **$${Math.abs(whatIf.savingsUsd).toFixed(2)}** / ${Math.abs(whatIf.savingsPct)}%)`
+          : '';
+        output = renderMarkdownReport(report) + forecastNote + whatIfMd;
+      }
       else if (fmt === 'html') output = renderHtmlReport(report);
       else if (fmt === 'csv') output = renderCsvReport(report);
       else {
